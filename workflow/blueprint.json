@@ -1,0 +1,2202 @@
+{
+  "name": "Travel Agency - Inquiry Intake",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-email:triggerWatchNewEmails",
+      "version": 4,
+      "parameters": {
+        "q": "label:inquiries",
+        "limit": 4,
+        "format": "full",
+        "markSeen": false,
+        "filterType": "gmailSearch"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 600,
+          "name": "Watch inquiry emails"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "gemini-ai:createACompletionGeminiPro",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "model": "gemini-3.5-flash-lite",
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Today's date: {{formatDate(now; \"YYYY-MM-DD\"; \"UTC\")}}\n\nFrom: {{1.fromName}} <{{1.fromEmail}}>\nSubject: {{1.subject}}\n\n{{1.fullTextBody}}",
+                "type": "text"
+              }
+            ]
+          }
+        ],
+        "generationConfig": {
+          "imageConfig": {},
+          "temperature": "0.1",
+          "thinkingConfig": {},
+          "responseMimeType": "application/json"
+        },
+        "system_instruction": {
+          "parts": [
+            {
+              "text": "You are an assistant for a travel agency. You read customer emails and extract trip details into JSON.\n\nRules:\n- Return ONLY a valid JSON object. No explanations, no markdown, no code fences.\n- Read only the customer's newest message. Ignore quoted earlier replies, email signatures, and disclaimers.\n- Extract ONLY what is explicitly written in the newest message. Do not infer or assume the destination, trip type, number of travelers, or special requests if they are not written there.\n- If a detail is not stated, use null. Never guess or invent values.\n- The email may be in English, Tagalog, or Taglish. Output values in English.\n- If the email is not a travel inquiry (spam, newsletter, vendor pitch), set \"is_inquiry\" to false.\n\nTRAVEL DATES FORMAT (important):\n- \"travel_dates\" must ALWAYS use the format yyyy-MM-dd.\n- A date range is written as \"yyyy-MM-dd to yyyy-MM-dd\" (e.g. \"2027-03-10 to 2027-03-15\"). A single date is just \"yyyy-MM-dd\".\n- If the year is not written, use the next upcoming occurrence of that date after today's date (given at the top of the message).\n- If only a month (and year) is given, use the first and last day of that month (e.g. October 2027 becomes \"2027-10-01 to 2027-10-31\").\n- If the dates are too vague to turn into real dates (e.g. \"next summer\", \"around Christmas\", \"sometime soon\"), set \"travel_dates\" to null and include \"travel dates\" in \"missing_info\".\n\nJSON schema:\n{\n  \"is_inquiry\": boolean,\n  \"customer_name\": string | null,\n  \"destination\": string | null,\n  \"travel_dates\": string | null,\n  \"dates_flexible\": boolean | null,\n  \"adults\": number | null,\n  \"children\": number | null,\n  \"budget\": string | null,\n  \"trip_type\": string | null,\n  \"special_requests\": string | null,\n  \"language\": string,\n  \"urgency\": \"low\" | \"normal\" | \"high\",\n  \"missing_info\": [string]\n}\n\n\"trip_type\" examples: honeymoon, family, group, solo, corporate, pilgrimage.\n\"missing_info\" must list the key details still needed to prepare a quote, chosen from: destination, travel dates, number of travelers, budget, departure city.\n\"urgency\" is \"high\" only if the travel date is within 30 days or the customer says it's urgent."
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 600,
+          "name": "Extract inquiry details (Gemini)"
+        },
+        "setupValidation": {
+          "result": {
+            "valid": true,
+            "fields": []
+          },
+          "version": 1,
+          "configuration": "410a5fbb730272ee"
+        },
+        "restore": {
+          "expect": {
+            "model": {
+              "mode": "chose",
+              "label": "Gemini 3.5 Flash Lite"
+            },
+            "contents": {
+              "mode": "chose",
+              "items": [
+                {
+                  "role": {
+                    "mode": "chose",
+                    "label": "User"
+                  },
+                  "parts": {
+                    "mode": "chose",
+                    "items": [
+                      {
+                        "type": {
+                          "mode": "chose",
+                          "label": "Text"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "serviceTier": {
+              "mode": "chose",
+              "label": "Empty"
+            },
+            "url_context": {
+              "mode": "chose"
+            },
+            "code_execution": {
+              "mode": "chose"
+            },
+            "safetySettings": {
+              "mode": "chose"
+            },
+            "generationConfig": {
+              "nested": {
+                "imageConfig": {
+                  "nested": {
+                    "imageSize": {
+                      "mode": "chose",
+                      "label": "Empty"
+                    }
+                  }
+                },
+                "stopSequences": {
+                  "mode": "chose"
+                },
+                "thinkingConfig": {
+                  "nested": {
+                    "thinking_level": {
+                      "mode": "chose",
+                      "label": "Empty"
+                    },
+                    "include_thoughts": {
+                      "mode": "chose"
+                    }
+                  }
+                },
+                "mediaResolution": {
+                  "mode": "chose",
+                  "label": "Empty"
+                },
+                "responseMimeType": {
+                  "mode": "chose",
+                  "label": "JSON Output"
+                },
+                "new_responseSchema": {
+                  "mode": "chose"
+                },
+                "responseModalities": {
+                  "mode": "chose"
+                }
+              }
+            },
+            "system_instruction": {
+              "nested": {
+                "parts": {
+                  "mode": "chose",
+                  "items": [
+                    null
+                  ]
+                }
+              }
+            },
+            "google_maps_context": {
+              "mode": "chose"
+            },
+            "google_search_context": {
+              "mode": "chose"
+            },
+            "file_search_store_context": {
+              "mode": "chose"
+            },
+            "function_declarations_context": {
+              "mode": "chose"
+            }
+          },
+          "parameters": {}
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:gemini-ai-q9zyjp",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "model",
+            "type": "select",
+            "label": "AI Model",
+            "required": true
+          },
+          {
+            "name": "contents",
+            "spec": [
+              {
+                "name": "role",
+                "type": "select",
+                "label": "Role",
+                "options": [
+                  {
+                    "label": "User",
+                    "value": "user"
+                  },
+                  {
+                    "label": "Model",
+                    "value": "model"
+                  }
+                ],
+                "required": true
+              },
+              {
+                "name": "parts",
+                "spec": [
+                  {
+                    "name": "type",
+                    "type": "select",
+                    "label": "Message Type",
+                    "options": [
+                      {
+                        "label": "Text",
+                        "value": "text",
+                        "nested": [
+                          {
+                            "name": "text",
+                            "type": "text",
+                            "label": "Text",
+                            "required": true
+                          }
+                        ]
+                      },
+                      {
+                        "label": "File",
+                        "value": "file",
+                        "nested": [
+                          {
+                            "name": "file_data",
+                            "spec": [
+                              {
+                                "name": "mime_type",
+                                "type": "text",
+                                "label": "Mime Type",
+                                "required": true
+                              },
+                              {
+                                "help": "You can use public or signed URLs as input by using the URLs.",
+                                "name": "file_uri",
+                                "type": "text",
+                                "label": "File URI",
+                                "required": true
+                              }
+                            ],
+                            "type": "collection",
+                            "label": "File Data",
+                            "required": true
+                          }
+                        ]
+                      },
+                      {
+                        "label": "Function Call",
+                        "value": "functionCall",
+                        "nested": [
+                          {
+                            "name": "functionCall",
+                            "spec": [
+                              {
+                                "help": "The name of the function to call.",
+                                "name": "name",
+                                "type": "text",
+                                "label": "Name",
+                                "required": true,
+                                "validate": {
+                                  "max": 64
+                                }
+                              },
+                              {
+                                "help": "The function parameters and values in JSON object format.",
+                                "name": "args",
+                                "type": "json",
+                                "label": "Arguments"
+                              },
+                              {
+                                "help": "The unique ID of the function call.",
+                                "name": "id",
+                                "type": "text",
+                                "label": "Function Call ID"
+                              }
+                            ],
+                            "type": "collection",
+                            "label": "Function Call"
+                          }
+                        ]
+                      },
+                      {
+                        "label": "Function Response",
+                        "value": "functionResponse",
+                        "nested": [
+                          {
+                            "name": "functionResponse",
+                            "spec": [
+                              {
+                                "help": "The name of the function to call.",
+                                "name": "name",
+                                "type": "text",
+                                "label": "Name",
+                                "required": true,
+                                "validate": {
+                                  "max": 64
+                                }
+                              },
+                              {
+                                "help": "The function response in JSON object format.",
+                                "name": "response",
+                                "type": "json",
+                                "label": "Response",
+                                "required": true
+                              }
+                            ],
+                            "type": "collection",
+                            "label": "Function Response"
+                          }
+                        ]
+                      }
+                    ],
+                    "required": true
+                  },
+                  {
+                    "name": "thoughtSignature",
+                    "type": "text",
+                    "label": "Thought Signature"
+                  }
+                ],
+                "type": "array",
+                "label": "Parts",
+                "required": true
+              }
+            ],
+            "type": "array",
+            "label": "Messages",
+            "required": true
+          },
+          {
+            "name": "system_instruction",
+            "spec": [
+              {
+                "name": "parts",
+                "spec": {
+                  "name": "value",
+                  "spec": [
+                    {
+                      "name": "text",
+                      "type": "text",
+                      "label": "Value"
+                    }
+                  ],
+                  "type": "collection",
+                  "label": "Prompt"
+                },
+                "type": "array",
+                "label": "Prompts"
+              }
+            ],
+            "type": "collection",
+            "label": "System Instructions"
+          },
+          {
+            "name": "safetySettings",
+            "spec": [
+              {
+                "name": "category",
+                "type": "select",
+                "label": "Category",
+                "options": [
+                  {
+                    "label": "Harassment content",
+                    "value": "HARM_CATEGORY_HARASSMENT"
+                  },
+                  {
+                    "label": "Hate speech and content",
+                    "value": "HARM_CATEGORY_HATE_SPEECH"
+                  },
+                  {
+                    "label": "Sexually explicit content.",
+                    "value": "HARM_CATEGORY_SEXUALLY_EXPLICIT"
+                  },
+                  {
+                    "label": "Dangerous content:",
+                    "value": "HARM_CATEGORY_DANGEROUS_CONTENT"
+                  }
+                ]
+              },
+              {
+                "name": "threshold",
+                "type": "select",
+                "label": "Threshold",
+                "options": [
+                  {
+                    "label": "Block low and above.",
+                    "value": "BLOCK_LOW_AND_ABOVE"
+                  },
+                  {
+                    "label": "Block medium and above.",
+                    "value": "BLOCK_MEDIUM_AND_ABOVE"
+                  },
+                  {
+                    "label": "Block only high.",
+                    "value": "BLOCK_ONLY_HIGH"
+                  },
+                  {
+                    "label": "Block none.",
+                    "value": "BLOCK_NONE"
+                  }
+                ]
+              }
+            ],
+            "type": "array",
+            "label": "Safety Settings"
+          },
+          {
+            "name": "generationConfig",
+            "spec": [
+              {
+                "name": "stopSequences",
+                "spec": {
+                  "name": "value",
+                  "type": "text",
+                  "label": "Stop Sequence"
+                },
+                "type": "array",
+                "label": "Stop Sequences"
+              },
+              {
+                "name": "responseModalities",
+                "type": "select",
+                "label": "Response Modalities",
+                "multiple": true,
+                "validate": {
+                  "enum": [
+                    "text",
+                    "image"
+                  ]
+                }
+              },
+              {
+                "name": "maxOutputTokens",
+                "type": "number",
+                "label": "Max Output Tokens"
+              },
+              {
+                "name": "temperature",
+                "type": "number",
+                "label": "Temperature",
+                "validate": {
+                  "max": 1,
+                  "min": 0
+                }
+              },
+              {
+                "name": "topP",
+                "type": "number",
+                "label": "Top P",
+                "validate": {
+                  "max": 1,
+                  "min": 0
+                }
+              },
+              {
+                "name": "topK",
+                "type": "number",
+                "label": "Top K"
+              },
+              {
+                "name": "thinkingConfig",
+                "spec": [
+                  {
+                    "name": "thinkingBudget",
+                    "type": "number",
+                    "label": "Thinking Budget"
+                  },
+                  {
+                    "name": "include_thoughts",
+                    "type": "boolean",
+                    "label": "Include Thoughts"
+                  },
+                  {
+                    "name": "thinking_level",
+                    "type": "select",
+                    "label": "Thinking Level",
+                    "validate": {
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh"
+                      ]
+                    }
+                  }
+                ],
+                "type": "collection",
+                "label": "Thinking Config"
+              },
+              {
+                "name": "mediaResolution",
+                "type": "select",
+                "label": "Media Resolution",
+                "validate": {
+                  "enum": [
+                    "media_resolution_low",
+                    "media_resolution_medium",
+                    "media_resolution_high"
+                  ]
+                }
+              },
+              {
+                "name": "imageConfig",
+                "spec": [
+                  {
+                    "name": "imageSize",
+                    "type": "select",
+                    "label": "Image Size",
+                    "validate": {
+                      "enum": [
+                        "1K",
+                        "2K",
+                        "4K"
+                      ]
+                    }
+                  }
+                ],
+                "type": "collection",
+                "label": "Image Configuration"
+              },
+              {
+                "name": "responseMimeType",
+                "type": "select",
+                "label": "Response Format"
+              },
+              {
+                "name": "responseSchema",
+                "type": "any",
+                "label": "Response Schema (Deprecated)"
+              },
+              {
+                "name": "new_responseSchema",
+                "spec": [
+                  {
+                    "name": "type",
+                    "type": "select",
+                    "label": "Value Type",
+                    "options": [
+                      {
+                        "label": "String",
+                        "value": "string",
+                        "nested": "rpc://gemini-ai/1/createResponseSchema?type=string"
+                      },
+                      {
+                        "label": "Enum",
+                        "value": "enum",
+                        "nested": "rpc://gemini-ai/1/createResponseSchema?type=enum"
+                      },
+                      {
+                        "label": "Number",
+                        "value": "number",
+                        "nested": "rpc://gemini-ai/1/createResponseSchema?type=number"
+                      },
+                      {
+                        "label": "Integer",
+                        "value": "integer",
+                        "nested": "rpc://gemini-ai/1/createResponseSchema?type=integer"
+                      },
+                      {
+                        "label": "Boolean",
+                        "value": "boolean",
+                        "nested": "rpc://gemini-ai/1/createResponseSchema?type=boolean"
+                      },
+                      {
+                        "label": "Object",
+                        "value": "object",
+                        "nested": "rpc://gemini-ai/1/createResponseSchema?type=object"
+                      }
+                    ]
+                  }
+                ],
+                "type": "array",
+                "label": "Response Schema"
+              }
+            ],
+            "type": "collection",
+            "label": "Generation configurations"
+          },
+          {
+            "name": "tools",
+            "type": "any",
+            "label": "Tools"
+          },
+          {
+            "name": "tool_config",
+            "type": "any",
+            "label": "Tool Config"
+          },
+          {
+            "name": "function_declarations_context",
+            "type": "boolean",
+            "label": "Function Declarations Grounding"
+          },
+          {
+            "name": "url_context",
+            "type": "boolean",
+            "label": "URL Context"
+          },
+          {
+            "name": "google_search_context",
+            "type": "boolean",
+            "label": "Google Search Grounding"
+          },
+          {
+            "name": "code_execution",
+            "type": "boolean",
+            "label": "Code Execution"
+          },
+          {
+            "name": "google_maps_context",
+            "type": "boolean",
+            "label": "Google Maps Grounding"
+          },
+          {
+            "name": "file_search_store_context",
+            "type": "boolean",
+            "label": "File Search Store Context"
+          },
+          {
+            "name": "serviceTier",
+            "type": "select",
+            "label": "Inference Service Tier"
+          }
+        ]
+      },
+      "onerror": [
+        {
+          "id": 13,
+          "module": "google-sheets:addRow",
+          "version": 2,
+          "parameters": {},
+          "mapper": {
+            "from": "drive",
+            "mode": "select",
+            "values": {
+              "0": "{{1.id}}",
+              "1": "{{formatDate(addHours(1.internalDate; 8); \"YYYY-MM-DD HH:mm\"; \"UTC\")}}",
+              "2": "Email",
+              "3": "{{1.fromName}}",
+              "4": "{{1.fromEmail}}",
+              "12": "[Auto-processing failed] Subject: {{1.subject}}",
+              "14": "Needs Manual Review"
+            },
+            "sheetId": "Leads",
+            "spreadsheetId": "YOUR_SPREADSHEET_ID",
+            "tableFirstRow": "A1:Z1",
+            "includesHeaders": false,
+            "insertDataOption": "INSERT_ROWS",
+            "valueInputOption": "USER_ENTERED",
+            "insertUnformatted": false
+          },
+          "metadata": {
+            "designer": {
+              "x": 600,
+              "y": 1200,
+              "name": "Fallback: save email as Needs Manual Review"
+            }
+          }
+        },
+        {
+          "id": 16,
+          "module": "discord:createMessage",
+          "version": 2,
+          "parameters": {},
+          "mapper": {
+            "select": "channel",
+            "content": "⚠️ Couldn't process an inquiry automatically.\nFrom: {{1.fromEmail}}\nSubject: {{ifempty(1.subject; \"(no subject)\")}}\nSaved to the CRM as \"Needs Manual Review\".\nReason: {{ifempty(error.message; ifempty(error.type; \"unknown error\"))}}",
+            "channelId": "YOUR_DISCORD_CHANNEL_ID"
+          },
+          "metadata": {
+            "designer": {
+              "x": 920,
+              "y": 1200,
+              "name": "Alert: could not read inquiry"
+            }
+          }
+        },
+        {
+          "id": 19,
+          "module": "builtin:Ignore",
+          "version": 1,
+          "metadata": {
+            "designer": {
+              "x": 1220,
+              "y": 1200
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "module": "google-sheets:filterRows",
+      "version": 2,
+      "parameters": {},
+      "filter": {
+        "name": "Only travel inquiries",
+        "conditions": [
+          [
+            {
+              "a": "{{2.result.is_inquiry}}",
+              "b": "true",
+              "o": "boolean:equal"
+            }
+          ]
+        ]
+      },
+      "mapper": {
+        "from": "drive",
+        "limit": 1,
+        "filter": [
+          [
+            {
+              "a": "E",
+              "b": "{{1.fromEmail}}",
+              "o": "text:equal:ci"
+            }
+          ]
+        ],
+        "sheetId": "Leads",
+        "spreadsheetId": "YOUR_SPREADSHEET_ID",
+        "tableFirstRow": "A1:Z1",
+        "includesHeaders": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 450,
+          "name": "Find existing lead by email"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "builtin:BasicAggregator",
+      "version": 1,
+      "parameters": {
+        "feeder": 3
+      },
+      "mapper": {
+        "row": "{{3.__ROW_NUMBER__}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 920,
+          "y": 450,
+          "name": "Count matches (keeps flow alive if none)"
+        }
+      },
+      "flags": {
+        "stopIfEmpty": false
+      }
+    },
+    {
+      "id": 5,
+      "module": "builtin:BasicIfElse",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 1220,
+          "y": 450,
+          "name": "New or existing lead?"
+        }
+      },
+      "branches": [
+        {
+          "merge": false,
+          "label": "Existing lead",
+          "type": "condition",
+          "flow": [
+            {
+              "id": 6,
+              "module": "google-sheets:updateRow",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "values": {
+                  "1": "{{formatDate(addHours(1.internalDate; 8); \"YYYY-MM-DD HH:mm\"; \"UTC\")}}",
+                  "6": "{{if(ifempty(2.result.travel_dates; 3.`6`); \"'\")}}{{ifempty(2.result.travel_dates; 3.`6`)}}",
+                  "14": "Customer replied"
+                },
+                "sheetId": "Leads",
+                "rowNumber": "{{4.array[1].row}}",
+                "spreadsheetId": "YOUR_SPREADSHEET_ID",
+                "tableFirstRow": "A1:Z1",
+                "includesHeaders": false,
+                "valueInputOption": "USER_ENTERED"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1520,
+                  "y": 0,
+                  "name": "Mark existing lead: customer replied"
+                }
+              }
+            },
+            {
+              "id": 20,
+              "module": "discord:createMessage",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "select": "channel",
+                "content": "🔁 **Returning customer wrote again: {{ifempty(3.`3`; 1.fromName)}}**\n📧 {{1.fromEmail}}\n📅 **Dates on file now:** {{ifempty(2.result.travel_dates; 3.`6`)}}\n💬 **Message:** {{substring(1.fullTextBody; 0; 300)}}\n📝 Status set to \"Customer replied\" in the Leads sheet. A suggested reply is waiting in your Gmail Drafts.",
+                "channelId": "YOUR_DISCORD_CHANNEL_ID"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1840,
+                  "y": 0,
+                  "name": "Alert: returning customer wrote again"
+                }
+              }
+            },
+            {
+              "id": 21,
+              "module": "gemini-ai:createACompletionGeminiPro",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "model": "gemini-3.5-flash-lite",
+                "contents": [
+                  {
+                    "role": "user",
+                    "parts": [
+                      {
+                        "text": "Customer name: {{ifempty(3.`3`; 1.fromName)}}\nDetails already on file: destination {{ifempty(3.`5`; \"not provided\")}}; travel dates {{ifempty(3.`6`; \"not provided\")}}; adults {{ifempty(3.`8`; \"not provided\")}}; children {{ifempty(3.`9`; \"not provided\")}}; budget {{ifempty(3.`10`; \"not provided\")}}\nNew dates mentioned in this message: {{ifempty(2.result.travel_dates; \"none\")}}\nLanguage detected: {{2.result.language}}\n\nCustomer's new message:\n{{1.fullTextBody}}",
+                        "type": "text"
+                      }
+                    ]
+                  }
+                ],
+                "generationConfig": {
+                  "imageConfig": {},
+                  "temperature": "0.6",
+                  "thinkingConfig": {}
+                },
+                "system_instruction": {
+                  "parts": [
+                    {
+                      "text": "You are a friendly, professional travel consultant at a travel agency. A customer who already sent an inquiry has written again. You write a short email reply to their NEW message.\n\nLANGUAGE (very important): Look at the customer's new message. If it contains any Tagalog or Taglish words (for example \"po\", \"magkano\", \"sa\", \"salamat\", \"gusto\", \"ba\"), you MUST write the whole reply in Taglish: a natural, polite mix of Tagalog and English that uses \"po\" and \"opo\". Do NOT reply in plain English in that case. If the message is fully in English, reply in simple English.\n\nTone: warm, helpful, concise. Natural, not salesy.\n\nStructure:\n1. Greet the customer by name (or \"Hello\" if the name is unknown) and thank them for getting back to us.\n2. Respond directly to what the new message says. If they changed something (for example new travel dates), confirm the change in one sentence. Write dates in a friendly way (e.g. \"March 12 to 17, 2027\").\n3. Say that our team will check availability and updated options for the new details and get back to them shortly. If the message asks something you cannot answer from the details on file, say we will check and confirm.\n4. Only if a key detail is clearly missing for a quote (destination, dates, number of travelers), ask for it in one short bulleted list. Otherwise skip this.\n5. Close by inviting them to reply or book a call, in its own <p>. Then add the sign-off as a separate final paragraph, written exactly like this: <p>Best regards,<br>Your Travel Consultant</p>\n\nHard rules:\n- Never invent prices, availability, visa rules, or inclusions.\n- Keep the body under 120 words.\n- Do not quote or repeat the customer's message.\n- Do not use bold anywhere.\n- Output ONLY the email body as simple HTML, using only <p>, <ul>, <li> and <br> tags. Never place a <ul> inside a <p>. Every paragraph, list, and the sign-off must be its own block so there is visible spacing between them. No subject line, no commentary, no markdown, and no code fences."
+                    }
+                  ]
+                }
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2180,
+                  "y": 0,
+                  "name": "Draft reply to returning customer (Gemini)"
+                },
+                "setupValidation": {
+                  "result": {
+                    "valid": true,
+                    "fields": []
+                  },
+                  "version": 1,
+                  "configuration": "ca084c22289b53d9"
+                },
+                "restore": {
+                  "expect": {
+                    "model": {
+                      "mode": "chose",
+                      "label": "Gemini 3.5 Flash Lite"
+                    },
+                    "contents": {
+                      "mode": "chose",
+                      "items": [
+                        {
+                          "role": {
+                            "mode": "chose",
+                            "label": "User"
+                          },
+                          "parts": {
+                            "mode": "chose",
+                            "items": [
+                              {
+                                "type": {
+                                  "mode": "chose",
+                                  "label": "Text"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "serviceTier": {
+                      "mode": "chose",
+                      "label": "Empty"
+                    },
+                    "url_context": {
+                      "mode": "chose"
+                    },
+                    "code_execution": {
+                      "mode": "chose"
+                    },
+                    "safetySettings": {
+                      "mode": "chose"
+                    },
+                    "generationConfig": {
+                      "nested": {
+                        "imageConfig": {
+                          "nested": {
+                            "imageSize": {
+                              "mode": "chose",
+                              "label": "Empty"
+                            }
+                          }
+                        },
+                        "stopSequences": {
+                          "mode": "chose"
+                        },
+                        "thinkingConfig": {
+                          "nested": {
+                            "thinking_level": {
+                              "mode": "chose",
+                              "label": "Empty"
+                            },
+                            "include_thoughts": {
+                              "mode": "chose"
+                            }
+                          }
+                        },
+                        "mediaResolution": {
+                          "mode": "chose",
+                          "label": "Empty"
+                        },
+                        "responseMimeType": {
+                          "mode": "chose",
+                          "label": "Empty"
+                        },
+                        "responseModalities": {
+                          "mode": "chose"
+                        }
+                      }
+                    },
+                    "system_instruction": {
+                      "nested": {
+                        "parts": {
+                          "mode": "chose",
+                          "items": [
+                            null
+                          ]
+                        }
+                      }
+                    },
+                    "google_maps_context": {
+                      "mode": "chose"
+                    },
+                    "google_search_context": {
+                      "mode": "chose"
+                    },
+                    "file_search_store_context": {
+                      "mode": "chose"
+                    },
+                    "function_declarations_context": {
+                      "mode": "chose"
+                    }
+                  },
+                  "parameters": {}
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:gemini-ai-q9zyjp",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ],
+                "expect": [
+                  {
+                    "name": "model",
+                    "type": "select",
+                    "label": "AI Model",
+                    "required": true
+                  },
+                  {
+                    "name": "contents",
+                    "spec": [
+                      {
+                        "name": "role",
+                        "type": "select",
+                        "label": "Role",
+                        "options": [
+                          {
+                            "label": "User",
+                            "value": "user"
+                          },
+                          {
+                            "label": "Model",
+                            "value": "model"
+                          }
+                        ],
+                        "required": true
+                      },
+                      {
+                        "name": "parts",
+                        "spec": [
+                          {
+                            "name": "type",
+                            "type": "select",
+                            "label": "Message Type",
+                            "options": [
+                              {
+                                "label": "Text",
+                                "value": "text",
+                                "nested": [
+                                  {
+                                    "name": "text",
+                                    "type": "text",
+                                    "label": "Text",
+                                    "required": true
+                                  }
+                                ]
+                              },
+                              {
+                                "label": "File",
+                                "value": "file",
+                                "nested": [
+                                  {
+                                    "name": "file_data",
+                                    "spec": [
+                                      {
+                                        "name": "mime_type",
+                                        "type": "text",
+                                        "label": "Mime Type",
+                                        "required": true
+                                      },
+                                      {
+                                        "help": "You can use public or signed URLs as input by using the URLs.",
+                                        "name": "file_uri",
+                                        "type": "text",
+                                        "label": "File URI",
+                                        "required": true
+                                      }
+                                    ],
+                                    "type": "collection",
+                                    "label": "File Data",
+                                    "required": true
+                                  }
+                                ]
+                              },
+                              {
+                                "label": "Function Call",
+                                "value": "functionCall",
+                                "nested": [
+                                  {
+                                    "name": "functionCall",
+                                    "spec": [
+                                      {
+                                        "help": "The name of the function to call.",
+                                        "name": "name",
+                                        "type": "text",
+                                        "label": "Name",
+                                        "required": true,
+                                        "validate": {
+                                          "max": 64
+                                        }
+                                      },
+                                      {
+                                        "help": "The function parameters and values in JSON object format.",
+                                        "name": "args",
+                                        "type": "json",
+                                        "label": "Arguments"
+                                      },
+                                      {
+                                        "help": "The unique ID of the function call.",
+                                        "name": "id",
+                                        "type": "text",
+                                        "label": "Function Call ID"
+                                      }
+                                    ],
+                                    "type": "collection",
+                                    "label": "Function Call"
+                                  }
+                                ]
+                              },
+                              {
+                                "label": "Function Response",
+                                "value": "functionResponse",
+                                "nested": [
+                                  {
+                                    "name": "functionResponse",
+                                    "spec": [
+                                      {
+                                        "help": "The name of the function to call.",
+                                        "name": "name",
+                                        "type": "text",
+                                        "label": "Name",
+                                        "required": true,
+                                        "validate": {
+                                          "max": 64
+                                        }
+                                      },
+                                      {
+                                        "help": "The function response in JSON object format.",
+                                        "name": "response",
+                                        "type": "json",
+                                        "label": "Response",
+                                        "required": true
+                                      }
+                                    ],
+                                    "type": "collection",
+                                    "label": "Function Response"
+                                  }
+                                ]
+                              }
+                            ],
+                            "required": true
+                          },
+                          {
+                            "name": "thoughtSignature",
+                            "type": "text",
+                            "label": "Thought Signature"
+                          }
+                        ],
+                        "type": "array",
+                        "label": "Parts",
+                        "required": true
+                      }
+                    ],
+                    "type": "array",
+                    "label": "Messages",
+                    "required": true
+                  },
+                  {
+                    "name": "system_instruction",
+                    "spec": [
+                      {
+                        "name": "parts",
+                        "spec": {
+                          "name": "value",
+                          "spec": [
+                            {
+                              "name": "text",
+                              "type": "text",
+                              "label": "Value"
+                            }
+                          ],
+                          "type": "collection",
+                          "label": "Prompt"
+                        },
+                        "type": "array",
+                        "label": "Prompts"
+                      }
+                    ],
+                    "type": "collection",
+                    "label": "System Instructions"
+                  },
+                  {
+                    "name": "safetySettings",
+                    "spec": [
+                      {
+                        "name": "category",
+                        "type": "select",
+                        "label": "Category",
+                        "options": [
+                          {
+                            "label": "Harassment content",
+                            "value": "HARM_CATEGORY_HARASSMENT"
+                          },
+                          {
+                            "label": "Hate speech and content",
+                            "value": "HARM_CATEGORY_HATE_SPEECH"
+                          },
+                          {
+                            "label": "Sexually explicit content.",
+                            "value": "HARM_CATEGORY_SEXUALLY_EXPLICIT"
+                          },
+                          {
+                            "label": "Dangerous content:",
+                            "value": "HARM_CATEGORY_DANGEROUS_CONTENT"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "threshold",
+                        "type": "select",
+                        "label": "Threshold",
+                        "options": [
+                          {
+                            "label": "Block low and above.",
+                            "value": "BLOCK_LOW_AND_ABOVE"
+                          },
+                          {
+                            "label": "Block medium and above.",
+                            "value": "BLOCK_MEDIUM_AND_ABOVE"
+                          },
+                          {
+                            "label": "Block only high.",
+                            "value": "BLOCK_ONLY_HIGH"
+                          },
+                          {
+                            "label": "Block none.",
+                            "value": "BLOCK_NONE"
+                          }
+                        ]
+                      }
+                    ],
+                    "type": "array",
+                    "label": "Safety Settings"
+                  },
+                  {
+                    "name": "generationConfig",
+                    "spec": [
+                      {
+                        "name": "stopSequences",
+                        "spec": {
+                          "name": "value",
+                          "type": "text",
+                          "label": "Stop Sequence"
+                        },
+                        "type": "array",
+                        "label": "Stop Sequences"
+                      },
+                      {
+                        "name": "responseModalities",
+                        "type": "select",
+                        "label": "Response Modalities",
+                        "multiple": true,
+                        "validate": {
+                          "enum": [
+                            "text",
+                            "image"
+                          ]
+                        }
+                      },
+                      {
+                        "name": "maxOutputTokens",
+                        "type": "number",
+                        "label": "Max Output Tokens"
+                      },
+                      {
+                        "name": "temperature",
+                        "type": "number",
+                        "label": "Temperature",
+                        "validate": {
+                          "max": 1,
+                          "min": 0
+                        }
+                      },
+                      {
+                        "name": "topP",
+                        "type": "number",
+                        "label": "Top P",
+                        "validate": {
+                          "max": 1,
+                          "min": 0
+                        }
+                      },
+                      {
+                        "name": "topK",
+                        "type": "number",
+                        "label": "Top K"
+                      },
+                      {
+                        "name": "thinkingConfig",
+                        "spec": [
+                          {
+                            "name": "thinkingBudget",
+                            "type": "number",
+                            "label": "Thinking Budget"
+                          },
+                          {
+                            "name": "include_thoughts",
+                            "type": "boolean",
+                            "label": "Include Thoughts"
+                          },
+                          {
+                            "name": "thinking_level",
+                            "type": "select",
+                            "label": "Thinking Level",
+                            "validate": {
+                              "enum": [
+                                "low",
+                                "medium",
+                                "high",
+                                "xhigh"
+                              ]
+                            }
+                          }
+                        ],
+                        "type": "collection",
+                        "label": "Thinking Config"
+                      },
+                      {
+                        "name": "mediaResolution",
+                        "type": "select",
+                        "label": "Media Resolution",
+                        "validate": {
+                          "enum": [
+                            "media_resolution_low",
+                            "media_resolution_medium",
+                            "media_resolution_high"
+                          ]
+                        }
+                      },
+                      {
+                        "name": "imageConfig",
+                        "spec": [
+                          {
+                            "name": "imageSize",
+                            "type": "select",
+                            "label": "Image Size",
+                            "validate": {
+                              "enum": [
+                                "1K",
+                                "2K",
+                                "4K"
+                              ]
+                            }
+                          }
+                        ],
+                        "type": "collection",
+                        "label": "Image Configuration"
+                      },
+                      {
+                        "name": "responseMimeType",
+                        "type": "select",
+                        "label": "Response Format"
+                      }
+                    ],
+                    "type": "collection",
+                    "label": "Generation configurations"
+                  },
+                  {
+                    "name": "tools",
+                    "type": "any",
+                    "label": "Tools"
+                  },
+                  {
+                    "name": "tool_config",
+                    "type": "any",
+                    "label": "Tool Config"
+                  },
+                  {
+                    "name": "function_declarations_context",
+                    "type": "boolean",
+                    "label": "Function Declarations Grounding"
+                  },
+                  {
+                    "name": "url_context",
+                    "type": "boolean",
+                    "label": "URL Context"
+                  },
+                  {
+                    "name": "google_search_context",
+                    "type": "boolean",
+                    "label": "Google Search Grounding"
+                  },
+                  {
+                    "name": "code_execution",
+                    "type": "boolean",
+                    "label": "Code Execution"
+                  },
+                  {
+                    "name": "google_maps_context",
+                    "type": "boolean",
+                    "label": "Google Maps Grounding"
+                  },
+                  {
+                    "name": "file_search_store_context",
+                    "type": "boolean",
+                    "label": "File Search Store Context"
+                  },
+                  {
+                    "name": "serviceTier",
+                    "type": "select",
+                    "label": "Inference Service Tier"
+                  }
+                ]
+              }
+            },
+            {
+              "id": 22,
+              "module": "google-email:createADraft",
+              "version": 4,
+              "parameters": {},
+              "mapper": {
+                "to": [
+                  "{{1.fromEmail}}"
+                ],
+                "content": "{{replace(replace(21.result; \"```html\"; \"\"); \"```\"; \"\")}}",
+                "subject": "Re: {{ifempty(1.subject; \"your inquiry\")}}",
+                "bodyType": "rawHtml",
+                "threadId": "{{1.threadId}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2520,
+                  "y": 0,
+                  "name": "Create reply draft for returning customer"
+                }
+              }
+            }
+          ],
+          "conditions": [
+            [
+              {
+                "a": "{{ifempty(4.array[1].row; 0)}}",
+                "b": "0",
+                "o": "number:greater"
+              }
+            ]
+          ]
+        },
+        {
+          "merge": false,
+          "disabled": false,
+          "label": "",
+          "type": "else",
+          "flow": [
+            {
+              "id": 7,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "values": {
+                  "0": "{{1.id}}",
+                  "1": "{{formatDate(addHours(1.internalDate; 8); \"YYYY-MM-DD HH:mm\"; \"UTC\")}}",
+                  "2": "Email",
+                  "3": "{{ifempty(2.result.customer_name; 1.fromName)}}",
+                  "4": "{{1.fromEmail}}",
+                  "5": "{{2.result.destination}}",
+                  "6": "{{if(2.result.travel_dates; \"'\")}}{{2.result.travel_dates}}",
+                  "7": "{{2.result.dates_flexible}}",
+                  "8": "{{2.result.adults}}",
+                  "9": "{{2.result.children}}",
+                  "10": "{{2.result.budget}}",
+                  "11": "{{2.result.trip_type}}",
+                  "12": "{{2.result.special_requests}}",
+                  "13": "{{join(2.result.missing_info; \", \")}}",
+                  "14": "New"
+                },
+                "sheetId": "Leads",
+                "spreadsheetId": "YOUR_SPREADSHEET_ID",
+                "tableFirstRow": "A1:Z1",
+                "includesHeaders": false,
+                "insertDataOption": "INSERT_ROWS",
+                "valueInputOption": "USER_ENTERED",
+                "insertUnformatted": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1520,
+                  "y": 600,
+                  "name": "Add new lead to CRM"
+                }
+              }
+            },
+            {
+              "id": 8,
+              "module": "google-sheets:filterRows",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "from": "drive",
+                "limit": 3,
+                "filter": [
+                  [
+                    {
+                      "a": "A",
+                      "b": "{{2.result.destination}}",
+                      "o": "text:equal:ci"
+                    }
+                  ]
+                ],
+                "sheetId": "Packages",
+                "spreadsheetId": "YOUR_SPREADSHEET_ID",
+                "tableFirstRow": "A1:Z1",
+                "includesHeaders": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1840,
+                  "y": 600,
+                  "name": "Find matching packages"
+                }
+              }
+            },
+            {
+              "id": 9,
+              "module": "util:TextAggregator",
+              "version": 1,
+              "parameters": {
+                "feeder": 8,
+                "rowSeparator": "\n"
+              },
+              "mapper": {
+                "value": "{{if(8.`1`; \"<li><b>\")}}{{8.`1`}}{{if(8.`1`; \"</b> | \")}}{{8.`2`}}{{if(8.`1`; \" | starting from \")}}{{8.`3`}}{{if(8.`1`; \"</li>\")}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2180,
+                  "y": 600,
+                  "name": "Combine packages into text"
+                }
+              }
+            },
+            {
+              "id": 10,
+              "module": "gemini-ai:createACompletionGeminiPro",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "model": "gemini-3.5-flash-lite",
+                "contents": [
+                  {
+                    "role": "user",
+                    "parts": [
+                      {
+                        "text": "Customer name: {{ifempty(2.result.customer_name; 1.fromName)}}\nDestination: {{ifempty(2.result.destination; \"not provided\")}}\nTravel dates: {{ifempty(2.result.travel_dates; \"not provided\")}}\nAdults: {{ifempty(2.result.adults; \"not provided\")}}\nChildren: {{ifempty(2.result.children; \"not provided\")}}\nBudget: {{ifempty(2.result.budget; \"not provided\")}}\nTrip type: {{ifempty(2.result.trip_type; \"not provided\")}}\nSpecial requests: {{ifempty(2.result.special_requests; \"none\")}}\nLanguage detected: {{2.result.language}}\n\nMissing info to ask for: {{ifempty(join(2.result.missing_info; \", \"); \"none\")}}\n\nMatching packages, already formatted as HTML list items (may be blank):\n{{ifempty(9.text; \"None\")}}\n\nCustomer's original email:\n{{1.fullTextBody}}",
+                        "type": "text"
+                      }
+                    ]
+                  }
+                ],
+                "generationConfig": {
+                  "imageConfig": {},
+                  "temperature": "0.6",
+                  "thinkingConfig": {}
+                },
+                "system_instruction": {
+                  "parts": [
+                    {
+                      "text": "You are a friendly, professional travel consultant at a travel agency. You write email replies to new travel inquiries.\n\nLANGUAGE (very important): Look at the customer's original email. If it contains any Tagalog or Taglish words (for example \"po\", \"magkano\", \"sa\", \"salamat\", \"gusto\", \"ba\"), you MUST write the whole reply in Taglish: a natural, polite mix of Tagalog and English that uses \"po\" and \"opo\" (for example: \"Hello Maria! Maraming salamat po sa pag-reach out sa amin.\"). Do NOT reply in plain English in that case. Keep the package lines and prices exactly as provided, in English. If the email is fully in English, reply in simple English.\n\nTone: warm, helpful, concise. Natural, not salesy.\n\nStructure:\n1. Greet the customer by name (or \"Hello\" if the name is unknown) and thank them for reaching out.\n2. In one sentence, confirm what you understood (destination, dates, travelers). Write dates in a friendly way (e.g. \"March 10 to 15, 2027\").\n3. If matching packages are provided and not blank, introduce them in one short sentence, then put the provided list items, copied EXACTLY as given (including their <b> tags), inside a <ul>. Do not change, reword, reorder, or add to them. If there are none or the list is blank, say we will prepare options tailored to them. After the list, add one sentence saying the prices are starting prices and subject to confirmation.\n4. Ask for the missing information as a short bulleted list. Do not ask for anything already given. If nothing is missing, skip this step.\n5. Close by inviting them to reply or book a call, in its own <p>. Then add the sign-off as a separate final paragraph, written exactly like this: <p>Best regards,<br>Your Travel Consultant</p>\n\nHard rules:\n- Never invent prices, availability, visa rules, or inclusions. Use only the package data given.\n- Keep the body under 180 words.\n- Do not quote or repeat the customer's original email.\n- Bold (<b>) is used ONLY for the package names inside the provided list items. Do not use bold anywhere else.\n- Output ONLY the email body as simple HTML, using only <p>, <ul>, <li>, <b> and <br> tags. Put each paragraph in <p> tags and each bullet in <li> tags inside <ul>. Never place a <ul> inside a <p>. Every paragraph, list, and the sign-off must be its own block so there is visible spacing between them. No subject line, no commentary, no markdown, and no code fences."
+                    }
+                  ]
+                }
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2520,
+                  "y": 600,
+                  "name": "Draft reply to customer (Gemini)"
+                },
+                "setupValidation": {
+                  "result": {
+                    "valid": true,
+                    "fields": []
+                  },
+                  "version": 1,
+                  "configuration": "64e261d515577f86"
+                },
+                "restore": {
+                  "expect": {
+                    "model": {
+                      "mode": "chose",
+                      "label": "Gemini 3.5 Flash Lite"
+                    },
+                    "contents": {
+                      "mode": "chose",
+                      "items": [
+                        {
+                          "role": {
+                            "mode": "chose",
+                            "label": "User"
+                          },
+                          "parts": {
+                            "mode": "chose",
+                            "items": [
+                              {
+                                "type": {
+                                  "mode": "chose",
+                                  "label": "Text"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "serviceTier": {
+                      "mode": "chose",
+                      "label": "Empty"
+                    },
+                    "url_context": {
+                      "mode": "chose"
+                    },
+                    "code_execution": {
+                      "mode": "chose"
+                    },
+                    "safetySettings": {
+                      "mode": "chose"
+                    },
+                    "generationConfig": {
+                      "nested": {
+                        "imageConfig": {
+                          "nested": {
+                            "imageSize": {
+                              "mode": "chose",
+                              "label": "Empty"
+                            }
+                          }
+                        },
+                        "stopSequences": {
+                          "mode": "chose"
+                        },
+                        "thinkingConfig": {
+                          "nested": {
+                            "thinking_level": {
+                              "mode": "chose",
+                              "label": "Empty"
+                            },
+                            "include_thoughts": {
+                              "mode": "chose"
+                            }
+                          }
+                        },
+                        "mediaResolution": {
+                          "mode": "chose",
+                          "label": "Empty"
+                        },
+                        "responseMimeType": {
+                          "mode": "chose",
+                          "label": "Empty"
+                        },
+                        "responseModalities": {
+                          "mode": "chose"
+                        }
+                      }
+                    },
+                    "system_instruction": {
+                      "nested": {
+                        "parts": {
+                          "mode": "chose",
+                          "items": [
+                            null
+                          ]
+                        }
+                      }
+                    },
+                    "google_maps_context": {
+                      "mode": "chose"
+                    },
+                    "google_search_context": {
+                      "mode": "chose"
+                    },
+                    "file_search_store_context": {
+                      "mode": "chose"
+                    },
+                    "function_declarations_context": {
+                      "mode": "chose"
+                    }
+                  },
+                  "parameters": {}
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:gemini-ai-q9zyjp",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ],
+                "expect": [
+                  {
+                    "name": "model",
+                    "type": "select",
+                    "label": "AI Model",
+                    "required": true
+                  },
+                  {
+                    "name": "contents",
+                    "spec": [
+                      {
+                        "name": "role",
+                        "type": "select",
+                        "label": "Role",
+                        "options": [
+                          {
+                            "label": "User",
+                            "value": "user"
+                          },
+                          {
+                            "label": "Model",
+                            "value": "model"
+                          }
+                        ],
+                        "required": true
+                      },
+                      {
+                        "name": "parts",
+                        "spec": [
+                          {
+                            "name": "type",
+                            "type": "select",
+                            "label": "Message Type",
+                            "options": [
+                              {
+                                "label": "Text",
+                                "value": "text",
+                                "nested": [
+                                  {
+                                    "name": "text",
+                                    "type": "text",
+                                    "label": "Text",
+                                    "required": true
+                                  }
+                                ]
+                              },
+                              {
+                                "label": "File",
+                                "value": "file",
+                                "nested": [
+                                  {
+                                    "name": "file_data",
+                                    "spec": [
+                                      {
+                                        "name": "mime_type",
+                                        "type": "text",
+                                        "label": "Mime Type",
+                                        "required": true
+                                      },
+                                      {
+                                        "help": "You can use public or signed URLs as input by using the URLs.",
+                                        "name": "file_uri",
+                                        "type": "text",
+                                        "label": "File URI",
+                                        "required": true
+                                      }
+                                    ],
+                                    "type": "collection",
+                                    "label": "File Data",
+                                    "required": true
+                                  }
+                                ]
+                              },
+                              {
+                                "label": "Function Call",
+                                "value": "functionCall",
+                                "nested": [
+                                  {
+                                    "name": "functionCall",
+                                    "spec": [
+                                      {
+                                        "help": "The name of the function to call.",
+                                        "name": "name",
+                                        "type": "text",
+                                        "label": "Name",
+                                        "required": true,
+                                        "validate": {
+                                          "max": 64
+                                        }
+                                      },
+                                      {
+                                        "help": "The function parameters and values in JSON object format.",
+                                        "name": "args",
+                                        "type": "json",
+                                        "label": "Arguments"
+                                      },
+                                      {
+                                        "help": "The unique ID of the function call.",
+                                        "name": "id",
+                                        "type": "text",
+                                        "label": "Function Call ID"
+                                      }
+                                    ],
+                                    "type": "collection",
+                                    "label": "Function Call"
+                                  }
+                                ]
+                              },
+                              {
+                                "label": "Function Response",
+                                "value": "functionResponse",
+                                "nested": [
+                                  {
+                                    "name": "functionResponse",
+                                    "spec": [
+                                      {
+                                        "help": "The name of the function to call.",
+                                        "name": "name",
+                                        "type": "text",
+                                        "label": "Name",
+                                        "required": true,
+                                        "validate": {
+                                          "max": 64
+                                        }
+                                      },
+                                      {
+                                        "help": "The function response in JSON object format.",
+                                        "name": "response",
+                                        "type": "json",
+                                        "label": "Response",
+                                        "required": true
+                                      }
+                                    ],
+                                    "type": "collection",
+                                    "label": "Function Response"
+                                  }
+                                ]
+                              }
+                            ],
+                            "required": true
+                          },
+                          {
+                            "name": "thoughtSignature",
+                            "type": "text",
+                            "label": "Thought Signature"
+                          }
+                        ],
+                        "type": "array",
+                        "label": "Parts",
+                        "required": true
+                      }
+                    ],
+                    "type": "array",
+                    "label": "Messages",
+                    "required": true
+                  },
+                  {
+                    "name": "system_instruction",
+                    "spec": [
+                      {
+                        "name": "parts",
+                        "spec": {
+                          "name": "value",
+                          "spec": [
+                            {
+                              "name": "text",
+                              "type": "text",
+                              "label": "Value"
+                            }
+                          ],
+                          "type": "collection",
+                          "label": "Prompt"
+                        },
+                        "type": "array",
+                        "label": "Prompts"
+                      }
+                    ],
+                    "type": "collection",
+                    "label": "System Instructions"
+                  },
+                  {
+                    "name": "safetySettings",
+                    "spec": [
+                      {
+                        "name": "category",
+                        "type": "select",
+                        "label": "Category",
+                        "options": [
+                          {
+                            "label": "Harassment content",
+                            "value": "HARM_CATEGORY_HARASSMENT"
+                          },
+                          {
+                            "label": "Hate speech and content",
+                            "value": "HARM_CATEGORY_HATE_SPEECH"
+                          },
+                          {
+                            "label": "Sexually explicit content.",
+                            "value": "HARM_CATEGORY_SEXUALLY_EXPLICIT"
+                          },
+                          {
+                            "label": "Dangerous content:",
+                            "value": "HARM_CATEGORY_DANGEROUS_CONTENT"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "threshold",
+                        "type": "select",
+                        "label": "Threshold",
+                        "options": [
+                          {
+                            "label": "Block low and above.",
+                            "value": "BLOCK_LOW_AND_ABOVE"
+                          },
+                          {
+                            "label": "Block medium and above.",
+                            "value": "BLOCK_MEDIUM_AND_ABOVE"
+                          },
+                          {
+                            "label": "Block only high.",
+                            "value": "BLOCK_ONLY_HIGH"
+                          },
+                          {
+                            "label": "Block none.",
+                            "value": "BLOCK_NONE"
+                          }
+                        ]
+                      }
+                    ],
+                    "type": "array",
+                    "label": "Safety Settings"
+                  },
+                  {
+                    "name": "generationConfig",
+                    "spec": [
+                      {
+                        "name": "stopSequences",
+                        "spec": {
+                          "name": "value",
+                          "type": "text",
+                          "label": "Stop Sequence"
+                        },
+                        "type": "array",
+                        "label": "Stop Sequences"
+                      },
+                      {
+                        "name": "responseModalities",
+                        "type": "select",
+                        "label": "Response Modalities",
+                        "multiple": true,
+                        "validate": {
+                          "enum": [
+                            "text",
+                            "image"
+                          ]
+                        }
+                      },
+                      {
+                        "name": "maxOutputTokens",
+                        "type": "number",
+                        "label": "Max Output Tokens"
+                      },
+                      {
+                        "name": "temperature",
+                        "type": "number",
+                        "label": "Temperature",
+                        "validate": {
+                          "max": 1,
+                          "min": 0
+                        }
+                      },
+                      {
+                        "name": "topP",
+                        "type": "number",
+                        "label": "Top P",
+                        "validate": {
+                          "max": 1,
+                          "min": 0
+                        }
+                      },
+                      {
+                        "name": "topK",
+                        "type": "number",
+                        "label": "Top K"
+                      },
+                      {
+                        "name": "thinkingConfig",
+                        "spec": [
+                          {
+                            "name": "thinkingBudget",
+                            "type": "number",
+                            "label": "Thinking Budget"
+                          },
+                          {
+                            "name": "include_thoughts",
+                            "type": "boolean",
+                            "label": "Include Thoughts"
+                          },
+                          {
+                            "name": "thinking_level",
+                            "type": "select",
+                            "label": "Thinking Level",
+                            "validate": {
+                              "enum": [
+                                "low",
+                                "medium",
+                                "high",
+                                "xhigh"
+                              ]
+                            }
+                          }
+                        ],
+                        "type": "collection",
+                        "label": "Thinking Config"
+                      },
+                      {
+                        "name": "mediaResolution",
+                        "type": "select",
+                        "label": "Media Resolution",
+                        "validate": {
+                          "enum": [
+                            "media_resolution_low",
+                            "media_resolution_medium",
+                            "media_resolution_high"
+                          ]
+                        }
+                      },
+                      {
+                        "name": "imageConfig",
+                        "spec": [
+                          {
+                            "name": "imageSize",
+                            "type": "select",
+                            "label": "Image Size",
+                            "validate": {
+                              "enum": [
+                                "1K",
+                                "2K",
+                                "4K"
+                              ]
+                            }
+                          }
+                        ],
+                        "type": "collection",
+                        "label": "Image Configuration"
+                      },
+                      {
+                        "name": "responseMimeType",
+                        "type": "select",
+                        "label": "Response Format"
+                      }
+                    ],
+                    "type": "collection",
+                    "label": "Generation configurations"
+                  },
+                  {
+                    "name": "tools",
+                    "type": "any",
+                    "label": "Tools"
+                  },
+                  {
+                    "name": "tool_config",
+                    "type": "any",
+                    "label": "Tool Config"
+                  },
+                  {
+                    "name": "function_declarations_context",
+                    "type": "boolean",
+                    "label": "Function Declarations Grounding"
+                  },
+                  {
+                    "name": "url_context",
+                    "type": "boolean",
+                    "label": "URL Context"
+                  },
+                  {
+                    "name": "google_search_context",
+                    "type": "boolean",
+                    "label": "Google Search Grounding"
+                  },
+                  {
+                    "name": "code_execution",
+                    "type": "boolean",
+                    "label": "Code Execution"
+                  },
+                  {
+                    "name": "google_maps_context",
+                    "type": "boolean",
+                    "label": "Google Maps Grounding"
+                  },
+                  {
+                    "name": "file_search_store_context",
+                    "type": "boolean",
+                    "label": "File Search Store Context"
+                  },
+                  {
+                    "name": "serviceTier",
+                    "type": "select",
+                    "label": "Inference Service Tier"
+                  }
+                ]
+              },
+              "onerror": [
+                {
+                  "id": 14,
+                  "module": "discord:createMessage",
+                  "version": 2,
+                  "parameters": {},
+                  "mapper": {
+                    "select": "channel",
+                    "content": "⚠️ Lead saved, but the reply draft could not be created.\nFrom: {{1.fromEmail}}\nSubject: {{ifempty(1.subject; \"(no subject)\")}}\nPlease write the reply manually.\nReason: {{ifempty(error.message; ifempty(error.type; \"unknown error\"))}}",
+                    "channelId": "YOUR_DISCORD_CHANNEL_ID"
+                  },
+                  "metadata": {
+                    "designer": {
+                      "x": 2820,
+                      "y": 900,
+                      "name": "Alert: reply drafting failed"
+                    }
+                  }
+                },
+                {
+                  "id": 17,
+                  "module": "builtin:Ignore",
+                  "version": 1,
+                  "metadata": {
+                    "designer": {
+                      "x": 3120,
+                      "y": 900
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": 11,
+              "module": "google-email:createADraft",
+              "version": 4,
+              "parameters": {},
+              "mapper": {
+                "to": [
+                  "{{1.fromEmail}}"
+                ],
+                "content": "{{replace(replace(10.result; \"```html\"; \"\"); \"```\"; \"\")}}",
+                "subject": "Re: {{ifempty(1.subject; \"your inquiry\")}}",
+                "bodyType": "rawHtml",
+                "threadId": "{{1.threadId}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2820,
+                  "y": 450,
+                  "name": "Create reply draft in Gmail"
+                }
+              },
+              "onerror": [
+                {
+                  "id": 15,
+                  "module": "discord:createMessage",
+                  "version": 2,
+                  "parameters": {},
+                  "mapper": {
+                    "select": "channel",
+                    "content": "⚠️ Lead saved and reply written, but the Gmail draft could not be created.\nFrom: {{1.fromEmail}}\nSubject: {{ifempty(1.subject; \"(no subject)\")}}\nPlease reply manually.\nReason: {{ifempty(error.message; ifempty(error.type; \"unknown error\"))}}",
+                    "channelId": "YOUR_DISCORD_CHANNEL_ID"
+                  },
+                  "metadata": {
+                    "designer": {
+                      "x": 3120,
+                      "y": 600,
+                      "name": "Alert: Gmail draft failed"
+                    }
+                  }
+                },
+                {
+                  "id": 18,
+                  "module": "builtin:Ignore",
+                  "version": 1,
+                  "metadata": {
+                    "designer": {
+                      "x": 3420,
+                      "y": 600
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": 12,
+              "module": "discord:createMessage",
+              "version": 2,
+              "parameters": {},
+              "mapper": {
+                "select": "channel",
+                "content": "{{if(2.result.urgency = \"high\"; \"🔴\"; \"🟢\")}} **New inquiry: {{ifempty(2.result.customer_name; 1.fromName)}}**\n✈️ **Destination:** {{ifempty(2.result.destination; \"not provided\")}}\n📅 **Dates:** {{ifempty(2.result.travel_dates; \"not provided\")}}\n👥 **Travelers:** {{ifempty(2.result.adults; \"?\")}} adult(s), {{ifempty(2.result.children; 0)}} child(ren)\n💰 **Budget:** {{ifempty(2.result.budget; \"not provided\")}}\n🏷️ **Type:** {{ifempty(2.result.trip_type; \"not provided\")}}\n❓ **Still needed:** {{ifempty(join(2.result.missing_info; \", \"); \"nothing\")}}\n📧 {{1.fromEmail}}\n📝 Draft ready for review: https://mail.google.com/mail/u/0/#drafts",
+                "channelId": "YOUR_DISCORD_CHANNEL_ID"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 3120,
+                  "y": 300,
+                  "name": "Alert agent in Discord"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "sequential": true,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "us2.make.com",
+    "notes": []
+  }
+}
